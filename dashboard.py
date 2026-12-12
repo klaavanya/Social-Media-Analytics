@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pandas as pd
@@ -44,7 +43,6 @@ KAGGLE_FILE = OUTPUT_DIR / "cleaned_benchmark_data.csv"
 SURVEY_REPORT = OUTPUT_DIR / "Instagram_Academic_Impact_Report.xlsx"
 KAGGLE_REPORT = OUTPUT_DIR / "Benchmark_Social_Media_Report.xlsx"
 
-# Hide Plotly camera and download toolbar
 PLOT_CONFIG = {
     "displayModeBar": False,
     "displaylogo": False
@@ -76,6 +74,7 @@ theme = st.sidebar.radio(
     ["Light", "Dark"],
     horizontal=True
 )
+
 
 # ==================================================
 # 5. APPLY SELECTED THEME
@@ -152,18 +151,24 @@ else:
 # 6. CHECK AND LOAD DATASETS
 # ==================================================
 
-if not check_file(SURVEY_FILE) or not check_file(KAGGLE_FILE):
+survey_available = check_file(SURVEY_FILE)
+kaggle_available = check_file(KAGGLE_FILE)
 
-    st.error("Required cleaned datasets are missing.")
+if not kaggle_available:
 
-    st.write("Please run these scripts first:")
-    st.code("python main.py")
+    st.error("Kaggle dataset is missing.")
+
+    st.write("Please run:")
     st.code("python benchmark_analysis.py")
 
     st.stop()
 
-survey_df = load_data(SURVEY_FILE)
 kaggle_df = load_data(KAGGLE_FILE)
+
+survey_df = None
+
+if survey_available:
+    survey_df = load_data(SURVEY_FILE)
 
 
 # ==================================================
@@ -172,28 +177,43 @@ kaggle_df = load_data(KAGGLE_FILE)
 
 st.sidebar.divider()
 
+pages = ["Overview"]
+
+if survey_available:
+    pages.append("Original Survey Analysis")
+
+pages.extend([
+    "Kaggle Dataset Analysis",
+    "Platform Analysis",
+    "Academic Impact",
+    "Addiction & Distraction",
+    "Sleep Analysis",
+    "Correlation Analysis",
+    "Download Reports"
+])
+
 page = st.sidebar.radio(
     "Navigation",
-    [
-        "Overview",
-        "Original Survey Analysis",
-        "Kaggle Dataset Analysis",
-        "Platform Analysis",
-        "Academic Impact",
-        "Addiction & Distraction",
-        "Sleep Analysis",
-        "Correlation Analysis",
-        "Download Reports"
-    ]
+    pages
 )
 
 st.sidebar.divider()
 
-st.sidebar.success("Both datasets loaded successfully")
+if survey_available:
 
-st.sidebar.write(
-    f"Original Survey: {len(survey_df)} records"
-)
+    st.sidebar.success("Both datasets loaded successfully")
+
+    st.sidebar.write(
+        f"Original Survey: {len(survey_df)} records"
+    )
+
+else:
+
+    st.sidebar.success("Kaggle dataset loaded successfully")
+
+    st.sidebar.info(
+        "Original survey dataset is not available."
+    )
 
 st.sidebar.write(
     f"Kaggle Dataset: {len(kaggle_df)} records"
@@ -205,6 +225,7 @@ st.sidebar.write(
 # ==================================================
 
 def metric_card(label, value, help_text=None):
+
     st.metric(
         label=label,
         value=value,
@@ -213,14 +234,18 @@ def metric_card(label, value, help_text=None):
 
 
 def show_chart(fig):
+
     if theme == "Dark":
+
         fig.update_layout(
             template="plotly_dark",
             paper_bgcolor="#0E1117",
             plot_bgcolor="#161B22",
             font_color="#FFFFFF"
         )
+
     else:
+
         fig.update_layout(
             template="plotly_white",
             paper_bgcolor="#FFFFFF",
@@ -230,7 +255,7 @@ def show_chart(fig):
 
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        width="stretch",
         config=PLOT_CONFIG
     )
 
@@ -255,55 +280,78 @@ if page == "Overview":
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        metric_card(
-            "Original Survey Responses",
-            len(survey_df)
-        )
+
+        if survey_available:
+
+            metric_card(
+                "Original Survey Responses",
+                len(survey_df)
+            )
+
+        else:
+
+            metric_card(
+                "Original Survey Responses",
+                "Not Available"
+            )
 
     with col2:
+
         metric_card(
             "Kaggle Dataset Records",
             len(kaggle_df)
         )
 
     with col3:
+
+        dataset_count = 2 if survey_available else 1
+
         metric_card(
             "Datasets Available",
-            "2"
+            dataset_count
         )
 
-    st.divider()
+    # Original Survey Statistics
 
-    st.subheader("Original Student Survey")
+    if survey_available:
 
-    col1, col2, col3 = st.columns(3)
+        st.divider()
 
-    with col1:
-        metric_card(
-            "Average Distraction Score",
-            round(
-                survey_df["Distraction_Habit_Score"].mean(),
-                2
+        st.subheader("Original Student Survey")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+
+            metric_card(
+                "Average Distraction Score",
+                round(
+                    survey_df["Distraction_Habit_Score"].mean(),
+                    2
+                )
             )
-        )
 
-    with col2:
-        metric_card(
-            "Highest Distraction Score",
-            survey_df["Distraction_Habit_Score"].max()
-        )
+        with col2:
 
-    with col3:
-        high_count = (
-            survey_df["Distraction_Risk_Tier"]
-            .astype(str)
-            .str.contains("High", case=False, na=False)
-        ).sum()
+            metric_card(
+                "Highest Distraction Score",
+                survey_df["Distraction_Habit_Score"].max()
+            )
 
-        metric_card(
-            "High Distraction Students",
-            high_count
-        )
+        with col3:
+
+            high_count = (
+                survey_df["Distraction_Risk_Tier"]
+                .astype(str)
+                .str.contains("High", case=False, na=False)
+            ).sum()
+
+            metric_card(
+                "High Distraction Students",
+                high_count
+            )
+
+    # Kaggle Statistics
 
     st.divider()
 
@@ -312,18 +360,21 @@ if page == "Overview":
     col1, col2, col3 = st.columns(3)
 
     with col1:
+
         metric_card(
             "Average Daily Usage",
             f"{kaggle_df['Avg_Daily_Usage_Hours'].mean():.2f} hrs"
         )
 
     with col2:
+
         metric_card(
             "Average Addiction Score",
             round(kaggle_df["Addicted_Score"].mean(), 2)
         )
 
     with col3:
+
         metric_card(
             "Average Sleep",
             f"{kaggle_df['Sleep_Hours_Per_Night'].mean():.2f} hrs"
@@ -351,10 +402,19 @@ if page == "Overview":
 
     show_chart(fig)
 
-    st.info(
-        "The two datasets are displayed separately because "
-        "they use different survey questions and measurement methods."
-    )
+    if survey_available:
+
+        st.info(
+            "The two datasets are displayed separately because "
+            "they use different survey questions and measurement methods."
+        )
+
+    else:
+
+        st.info(
+            "This dashboard is displaying the Kaggle dataset. "
+            "Original survey analysis is unavailable in this version."
+        )
 
 
 # ==================================================
@@ -434,7 +494,7 @@ elif page == "Original Survey Analysis":
 
     st.dataframe(
         survey_df.drop(columns=["Timestamp"], errors="ignore"),
-        use_container_width=True
+        width="stretch"
     )
 
 
@@ -454,21 +514,25 @@ elif page == "Kaggle Dataset Analysis":
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
+
         metric_card("Total Records", len(kaggle_df))
 
     with col2:
+
         metric_card(
             "Average Usage",
             f"{kaggle_df['Avg_Daily_Usage_Hours'].mean():.2f} hrs"
         )
 
     with col3:
+
         metric_card(
             "Average Addiction Score",
             round(kaggle_df["Addicted_Score"].mean(), 2)
         )
 
     with col4:
+
         metric_card(
             "Average Sleep",
             f"{kaggle_df['Sleep_Hours_Per_Night'].mean():.2f} hrs"
@@ -490,6 +554,7 @@ elif page == "Kaggle Dataset Analysis":
     filtered_df = kaggle_df.copy()
 
     if selected_country != "All Countries":
+
         filtered_df = filtered_df[
             filtered_df["Country"].astype(str)
             == selected_country
@@ -502,6 +567,7 @@ elif page == "Kaggle Dataset Analysis":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig = px.histogram(
             filtered_df,
             x="Avg_Daily_Usage_Hours",
@@ -512,6 +578,7 @@ elif page == "Kaggle Dataset Analysis":
         show_chart(fig)
 
     with col2:
+
         fig = px.histogram(
             filtered_df,
             x="Addicted_Score",
@@ -546,7 +613,7 @@ elif page == "Kaggle Dataset Analysis":
 
     st.dataframe(
         filtered_df,
-        use_container_width=True
+        width="stretch"
     )
 
 
@@ -569,6 +636,7 @@ elif page == "Platform Analysis":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig = px.bar(
             platform_counts,
             x="Platform",
@@ -581,6 +649,7 @@ elif page == "Platform Analysis":
         show_chart(fig)
 
     with col2:
+
         fig = px.pie(
             platform_counts,
             names="Platform",
@@ -634,6 +703,7 @@ elif page == "Academic Impact":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig = px.pie(
             impact_counts,
             names="Impact",
@@ -645,6 +715,7 @@ elif page == "Academic Impact":
         show_chart(fig)
 
     with col2:
+
         fig = px.bar(
             impact_counts,
             x="Impact",
@@ -680,6 +751,7 @@ elif page == "Addiction & Distraction":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig = px.histogram(
             kaggle_df,
             x="Addicted_Score",
@@ -739,6 +811,7 @@ elif page == "Sleep Analysis":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig = px.scatter(
             kaggle_df,
             x="Sleep_Hours_Per_Night",
@@ -751,6 +824,7 @@ elif page == "Sleep Analysis":
         show_chart(fig)
 
     with col2:
+
         fig = px.scatter(
             kaggle_df,
             x="Sleep_Hours_Per_Night",
@@ -812,7 +886,7 @@ elif page == "Correlation Analysis":
 
         st.dataframe(
             correlation.round(3),
-            use_container_width=True
+            width="stretch"
         )
 
         st.info(
@@ -821,6 +895,7 @@ elif page == "Correlation Analysis":
         )
 
     else:
+
         st.warning(
             "Not enough numerical columns for correlation analysis."
         )
@@ -834,14 +909,16 @@ elif page == "Download Reports":
 
     st.title("📥 Download Analysis Reports")
 
-    st.subheader("Original Survey Dataset")
+    if survey_available:
 
-    st.download_button(
-        "Download Original Survey CSV",
-        data=survey_df.to_csv(index=False).encode("utf-8"),
-        file_name="cleaned_survey_data.csv",
-        mime="text/csv"
-    )
+        st.subheader("Original Survey Dataset")
+
+        st.download_button(
+            "Download Original Survey CSV",
+            data=survey_df.to_csv(index=False).encode("utf-8"),
+            file_name="cleaned_survey_data.csv",
+            mime="text/csv"
+        )
 
     st.subheader("Kaggle Dataset")
 
@@ -854,7 +931,7 @@ elif page == "Download Reports":
 
     st.subheader("Excel Reports")
 
-    if SURVEY_REPORT.exists():
+    if survey_available and SURVEY_REPORT.exists():
 
         st.download_button(
             "Download Original Survey Excel Report",

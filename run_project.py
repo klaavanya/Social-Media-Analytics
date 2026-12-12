@@ -3,14 +3,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Project folder
 PROJECT_DIR = Path(__file__).resolve().parent
+
+SURVEY_FILE = PROJECT_DIR / "data" / "Social Media Analytics Public.xlsx"
+
 
 def run_script(script_name):
     script_path = PROJECT_DIR / script_name
 
     print(f"\nRunning {script_name}...")
-    
+
     subprocess.run(
         [sys.executable, str(script_path)],
         cwd=PROJECT_DIR,
@@ -21,13 +23,18 @@ def run_script(script_name):
 
 
 try:
-    # Generate primary survey analysis
-    run_script("main.py")
+    # Run survey analysis only if the private Excel file exists
+    if SURVEY_FILE.exists():
+        print("\nFull Analysis Mode: Survey dataset found.")
+        run_script("main.py")
+    else:
+        print("\nPublic Analysis Mode: Survey dataset not found.")
+        print("Skipping original survey analysis.")
 
-    # Generate benchmark analysis
+    # Always run Kaggle benchmark analysis
     run_script("benchmark_analysis.py")
 
-    # Launch Streamlit dashboard
+    # Launch dashboard
     print("\nStarting Social Media Analytics Dashboard...")
 
     subprocess.run(
