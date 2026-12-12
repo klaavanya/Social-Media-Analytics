@@ -6,7 +6,7 @@ import seaborn as sns
 os.makedirs("charts", exist_ok=True)
 os.makedirs("outputs", exist_ok=True)
 
-file_path = "data/Social Media Analytics.xlsx"
+file_path = "data/Social Media Analytics Public.xlsx"
 df = pd.read_excel(file_path, sheet_name="Sheet1")
 
 df.columns = df.columns.str.strip()

@@ -9,6 +9,7 @@ __pycache__/
 
 # Original survey file containing personal details
 data/Social Media Analytics.xlsx
+!data/Social Media Analytics Public.xlsx
 
 # Generated output files
 outputs/*.csv
