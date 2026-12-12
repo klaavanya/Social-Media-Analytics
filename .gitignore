@@ -1,0 +1,18 @@
+
+# Python virtual environment
+venv/
+.venv/
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Original survey file containing personal details
+data/Social Media Analytics.xlsx
+
+# Generated output files
+outputs/*.csv
+outputs/*.xlsx
+
+# Private Streamlit settings
+.streamlit/secrets.toml
