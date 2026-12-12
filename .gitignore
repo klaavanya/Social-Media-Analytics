@@ -7,9 +7,9 @@ venv/
 __pycache__/
 *.pyc
 
-# Original survey file containing personal details
+# Private student survey files
 data/Social Media Analytics.xlsx
-!data/Social Media Analytics Public.xlsx
+data/Social Media Analytics Public.xlsx
 
 # Generated output files
 outputs/*.csv
